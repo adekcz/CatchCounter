@@ -14,15 +14,15 @@ Future<void> main() async {
   final store = RunStore(File('${folder.path}/runs.json'));
   await store.load();
   runApp(
-    JuggleTimerApp(
+    CatchCounterApp(
       store: store,
       controller: ListenerController(PhoneMicrophone(), store),
     ),
   );
 }
 
-class JuggleTimerApp extends StatelessWidget {
-  const JuggleTimerApp({
+class CatchCounterApp extends StatelessWidget {
+  const CatchCounterApp({
     super.key,
     required this.store,
     required this.controller,
@@ -40,7 +40,7 @@ class JuggleTimerApp extends StatelessWidget {
       ),
     );
     return MaterialApp(
-      title: 'Juggle Timer',
+      title: 'CatchCounter',
       theme: theme(Brightness.light),
       darkTheme: theme(Brightness.dark),
       home: HomePage(store: store, controller: controller),

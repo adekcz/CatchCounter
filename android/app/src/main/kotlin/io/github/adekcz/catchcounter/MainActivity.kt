@@ -1,4 +1,4 @@
-package com.juggletimer.juggle_timer
+package io.github.adekcz.catchcounter
 
 import android.Manifest
 import android.content.Intent
@@ -12,7 +12,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "juggle_timer/background")
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "catch_counter/background")
             .setMethodCallHandler { call, result ->
                 val service = Intent(this, ListeningService::class.java)
                 when (call.method) {

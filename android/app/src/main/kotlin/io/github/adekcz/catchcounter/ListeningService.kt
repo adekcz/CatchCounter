@@ -1,4 +1,4 @@
-package com.juggletimer.juggle_timer
+package io.github.adekcz.catchcounter
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -29,7 +29,7 @@ class ListeningService : Service() {
         }
         if (wakeLock == null) {
             wakeLock = getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "JuggleTimer:listening")
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CatchCounter:listening")
                 .apply { acquire(6 * 60 * 60 * 1000L) }
         }
         return START_NOT_STICKY

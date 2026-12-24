@@ -1,4 +1,4 @@
-# Juggle Timer
+# CatchCounter
 
 Put the phone nearby, press **Start listening** and juggle. The app hears the
 catches and saves every run with its time, number of catches and speed. After a
@@ -14,8 +14,30 @@ Needs [Flutter](https://docs.flutter.dev/get-started/install).
     flutter build ipa              # iOS, on a Mac with Xcode
     flutter test
 
-The Android release build is signed with debug keys. That is fine for your own
-phone, but Google Play needs a key of your own.
+Every push to GitHub also runs the tests and builds an APK. Open the run under
+**Actions** and download the APK from **Artifacts**.
+
+### Signing key
+
+Android only installs an update over an existing app if both are signed with the
+same key; otherwise the app has to be uninstalled, which deletes its history.
+Without the setup below, GitHub signs every build with a different throwaway key.
+
+1. Create a key, with `keytool` from any Java installation. Choose a password when
+   asked:
+
+       keytool -genkeypair -keystore catchcounter.p12 -storetype PKCS12 \
+         -alias catchcounter -keyalg RSA -keysize 4096 -validity 10000 \
+         -dname CN=CatchCounter
+
+2. In the repository, open **Settings > Secrets and variables > Actions** and add:
+   - `ANDROID_KEYSTORE_BASE64`: the output of `base64 -w0 catchcounter.p12`
+     (on a Mac, `base64 -i catchcounter.p12`)
+   - `ANDROID_KEYSTORE_PASSWORD`: the password
+
+Keep the file and password somewhere safe, and never commit them. A lost key
+cannot be replaced. For a signed build on your own computer, set
+`ANDROID_KEYSTORE_PATH` and `ANDROID_KEYSTORE_PASSWORD`.
 
 ## How detection works
 

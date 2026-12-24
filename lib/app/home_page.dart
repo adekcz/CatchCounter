@@ -17,7 +17,7 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Juggle Timer'),
+        title: const Text('CatchCounter'),
         actions: [
           IconButton(
             tooltip: 'Detection settings',
@@ -131,7 +131,7 @@ class _ListenPanel extends StatelessWidget {
       ListenState.listening => 'Listening for juggling',
       ListenState.starting => 'Starting',
       ListenState.denied =>
-        'Microphone access is off. Allow it for Juggle Timer in the phone '
+        'Microphone access is off. Allow it for CatchCounter in the phone '
             'settings, then try again.',
       ListenState.failed =>
         'The microphone stopped. Another app may be using it.',

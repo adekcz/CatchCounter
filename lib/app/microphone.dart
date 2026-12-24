@@ -14,7 +14,7 @@ abstract interface class Microphone {
 
 class PhoneMicrophone implements Microphone {
   // Android only: keeps the app listening while the screen is off.
-  static const _background = MethodChannel('juggle_timer/background');
+  static const _background = MethodChannel('catch_counter/background');
 
   final _recorder = AudioRecorder();
 

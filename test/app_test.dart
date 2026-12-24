@@ -3,12 +3,12 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:juggle_timer/app/format.dart';
-import 'package:juggle_timer/app/listener_controller.dart';
-import 'package:juggle_timer/app/microphone.dart';
-import 'package:juggle_timer/app/run_entry.dart';
-import 'package:juggle_timer/app/run_store.dart';
-import 'package:juggle_timer/main.dart';
+import 'package:catch_counter/app/format.dart';
+import 'package:catch_counter/app/listener_controller.dart';
+import 'package:catch_counter/app/microphone.dart';
+import 'package:catch_counter/app/run_entry.dart';
+import 'package:catch_counter/app/run_store.dart';
+import 'package:catch_counter/main.dart';
 
 import 'support/synth.dart';
 
@@ -104,7 +104,7 @@ void main() {
     final mic = FakeMicrophone();
     final controller = ListenerController(mic, store);
     await tester.pumpWidget(
-      JuggleTimerApp(store: store, controller: controller),
+      CatchCounterApp(store: store, controller: controller),
     );
     expect(find.text('Not listening'), findsOneWidget);
 
@@ -129,7 +129,7 @@ void main() {
   testWidgets('explains a refused microphone', (tester) async {
     final store = RunStore(file);
     await tester.pumpWidget(
-      JuggleTimerApp(
+      CatchCounterApp(
         store: store,
         controller: ListenerController(FakeMicrophone(allowed: false), store),
       ),

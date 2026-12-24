@@ -6,7 +6,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:juggle_timer/detector/juggling_detector.dart';
+import 'package:catch_counter/detector/juggling_detector.dart';
 
 void main(List<String> args) {
   final paths = args.where((a) => !a.startsWith('--')).toList();
