@@ -60,6 +60,11 @@ class RunTracker {
   /// Loudness, relative to the louder hand, that still counts fully.
   static const _loud = 0.25;
 
+  /// Loudness, relative to the louder hand, above which a sound is not a catch
+  /// but a ball hitting the floor. Those were 13 to 36 times as loud as catches
+  /// in real recordings, while catches stayed below 4.
+  static const _bang = 7.0;
+
   final _recent = <Onset>[];
   var _nodes = <_Node>[];
   _Node? _leader;
@@ -162,7 +167,25 @@ class RunTracker {
   /// Speech can keep a beat for a few seconds by chance, so the shorter the
   /// run, the steadier it has to be.
   bool _steady(_Node n) =>
-      n.score >= 0.4 * n.catches + 2.7 && n.heard >= 0.6 * n.catches;
+      n.score >= 0.4 * n.catches + 3.2 && n.heard >= 0.6 * n.catches;
+
+  static const _openingLength = 9;
+
+  /// How many sounds before the first catch were taken into the rhythm, such as
+  /// a rustle while getting ready. They are much quieter than what the same
+  /// hand, so every second catch, does afterwards.
+  static int _falseStart(List<_Sound> opening) {
+    var n = 0;
+    while (n < 3) {
+      final sameHand = [
+        for (var i = n + 2; i < opening.length; i += 2) opening[i].loudness,
+      ]..sort();
+      final usual = sameHand[sameHand.length ~/ 3];
+      if (opening[n].loudness >= 0.4 * usual) break;
+      n++;
+    }
+    return n;
+  }
 
   _Node? _continue(_Node n, Onset o) {
     final dt = o.time - n.time;
@@ -175,17 +198,22 @@ class RunTracker {
     if (single.abs() > 0.45) return null;
     final pair = (dt + n.gap - expected - n.gapBeats * n.period) / n.period;
     final cost =
-        0.4 * math.pow(single / 0.22, 2) + 0.6 * math.pow(pair / 0.25, 2);
+        0.4 * math.pow(single / 0.3, 2) + 0.6 * math.pow(pair / 0.3, 2);
 
     var skipped = 0.0;
     for (final r in _recent.reversed) {
       if (r.time <= n.time) break;
-      skipped += math.min(1, r.loudness / n.loudness);
+      final relative = r.loudness / n.loudness;
+      // A dropped ball nearly always ends the run, so it takes a few good
+      // catches afterwards to believe that this one went on.
+      skipped += relative > _bang ? 4 : math.min(1, relative);
     }
     // Throws can be audible too, but much quieter than catches. Beats that are
     // too quiet count against a rhythm, or every throw would become a catch.
-    final hit = (1 + math.log(o.loudness / (_loud * n.loudness)) / math.ln2)
-        .clamp(-1.0, 1.0);
+    final relative = o.loudness / n.loudness;
+    final hit = relative > _bang
+        ? -1.0
+        : (1 + math.log(relative / _loud) / math.ln2).clamp(-1.0, 1.0);
     final gain = hit - cost - 0.8 * (k - 1) - 0.5 * skipped;
 
     final beats = k + n.gapBeats;
@@ -195,8 +223,22 @@ class RunTracker {
       _minPeriod,
       _maxPeriod,
     );
+    final opening = n.opening == null
+        ? null
+        : [...n.opening!, (time: o.time, loudness: o.loudness, beats: k)];
+    var startTime = n.startTime;
+    var early = 0;
+    if (opening != null && opening.length == _openingLength) {
+      early = _falseStart(opening);
+      startTime = opening[early].time;
+    }
+    var earlyBeats = 0;
+    for (var i = 1; i <= early; i++) {
+      earlyBeats += opening![i].beats;
+    }
     return _Node(
-      startTime: n.startTime,
+      startTime: startTime,
+      opening: opening?.length == _openingLength ? null : opening,
       time: o.time,
       period: period,
       loudness:
@@ -206,16 +248,19 @@ class RunTracker {
       gap: dt,
       gapBeats: k,
       score: n.score + gain,
-      catches: n.catches + k,
-      heard: n.heard + 1,
+      catches: n.catches + k - earlyBeats,
+      heard: n.heard + 1 - early,
       previousBest: n.best,
     );
   }
 }
 
+typedef _Sound = ({double time, double loudness, int beats});
+
 class _Node {
   _Node({
     required this.startTime,
+    required this.opening,
     required this.time,
     required this.period,
     required this.loudness,
@@ -235,6 +280,10 @@ class _Node {
   _Node.pair(Onset a, Onset b)
     : this(
         startTime: a.time,
+        opening: [
+          (time: a.time, loudness: a.loudness, beats: 1),
+          (time: b.time, loudness: b.loudness, beats: 1),
+        ],
         time: b.time,
         period: b.time - a.time,
         loudness: math.max(a.loudness, b.loudness),
@@ -247,6 +296,9 @@ class _Node {
       );
 
   final double startTime, time, period;
+
+  /// The first sounds, until there are enough to tell where the run began.
+  final List<_Sound>? opening;
 
   /// Typical loudness of the louder hand, and that of the latest catch.
   final double loudness, lastLoudness;
