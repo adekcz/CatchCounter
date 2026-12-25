@@ -10,6 +10,7 @@ class DetectedRun {
     required this.catches,
     required this.heard,
     this.confidence = 1,
+    this.experimental = false,
   });
 
   /// First and last catch.
@@ -25,6 +26,9 @@ class DetectedRun {
   /// How steady the rhythm was, at most 1.
   final double confidence;
 
+  /// Found by the less certain detector for uneven patterns.
+  final bool experimental;
+
   double get duration => end - start;
   double get catchesPerSecond => duration > 0 ? (catches - 1) / duration : 0;
 
@@ -34,6 +38,21 @@ class DetectedRun {
       '$catches catches, $heard heard)';
 }
 
+/// Turns a sequence of onsets into runs.
+abstract interface class Tracker {
+  /// The run in progress, once it is convincing enough to show.
+  DetectedRun? get current;
+
+  /// Adds an onset. Returns runs that ended because of it.
+  List<DetectedRun> add(Onset onset);
+
+  /// Tells the tracker that [now] has been reached without further onsets.
+  List<DetectedRun> advance(double now);
+
+  /// Ends the stream.
+  List<DetectedRun> flush();
+}
+
 /// Finds steady rhythms in a sequence of onsets.
 ///
 /// Many hypotheses ("this onset continues that rhythm") are followed at once.
@@ -41,7 +60,7 @@ class DetectedRun {
 /// missed beats and unexplained sounds in between lower it. A run ends at the
 /// point where the score was highest, so the clatter of a drop or talking right
 /// after it is not counted.
-class RunTracker {
+class RunTracker implements Tracker {
   RunTracker({this.minCatches = 10, this.endGap = 1.3});
 
   /// Shorter runs are discarded.
@@ -69,21 +88,21 @@ class RunTracker {
   var _nodes = <_Node>[];
   _Node? _leader;
 
-  /// The run in progress, once it is convincing enough to show.
+  @override
   DetectedRun? get current {
     final best = _leader?.best;
     if (best == null || best.score < _liveScore || !_steady(best)) return null;
     return best.toRun();
   }
 
-  /// Adds an onset. Returns runs that ended because of it.
+  @override
   List<DetectedRun> add(Onset onset) {
     final ended = advance(onset.time);
     ended.addAll(_extend(onset));
     return ended;
   }
 
-  /// Tells the tracker that [now] has been reached without further onsets.
+  @override
   List<DetectedRun> advance(double now) {
     final best = _leader?.best;
     if (best == null || now - best.time <= endGap) return [];
@@ -100,7 +119,7 @@ class RunTracker {
     return [];
   }
 
-  /// Ends the stream.
+  @override
   List<DetectedRun> flush() {
     final ended = <DetectedRun>[];
     while (_leader != null) {

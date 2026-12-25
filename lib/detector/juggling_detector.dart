@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'onset_detector.dart';
+import 'pattern_tracker.dart';
 import 'run_tracker.dart';
 
 export 'onset_detector.dart' show Onset;
@@ -13,11 +14,14 @@ class JugglingDetector {
     int minCatches = 10,
     double endGap = 1.3,
     double threshold = 0.3,
+    bool unevenPatterns = false,
   }) : _onsets = OnsetDetector(sampleRate: sampleRate, threshold: threshold),
-       _tracker = RunTracker(minCatches: minCatches, endGap: endGap);
+       _tracker = unevenPatterns
+           ? CombinedTracker(minCatches: minCatches, endGap: endGap)
+           : RunTracker(minCatches: minCatches, endGap: endGap);
 
   final OnsetDetector _onsets;
-  final RunTracker _tracker;
+  final Tracker _tracker;
 
   /// The most recent sound that could have been a catch.
   Onset? lastOnset;

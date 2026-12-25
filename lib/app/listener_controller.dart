@@ -48,6 +48,7 @@ class ListenerController extends ChangeNotifier {
         minCatches: settings.minCatches,
         endGap: settings.endGapSeconds,
         threshold: settings.threshold,
+        unevenPatterns: settings.unevenPatterns,
       );
       _decoder = Pcm16Decoder();
       _notifiedAt = 0;
@@ -108,6 +109,7 @@ class ListenerController extends ChangeNotifier {
         start: now.subtract(_seconds(streamTime - run.start)),
         duration: _seconds(run.duration),
         catches: run.catches,
+        uncertain: run.experimental,
       );
     }
   }

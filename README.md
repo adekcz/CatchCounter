@@ -47,14 +47,18 @@ cannot be replaced. For a signed build on your own computer, set
    per second. It allows uneven hands, changes of speed, extra noises and catches
    that were not heard, which it fills in. A run ends where the rhythm was last
    convincing.
-3. `lib/app/` holds the screen, history and microphone access.
+3. `lib/detector/pattern_tracker.dart` is the experimental detector for siteswaps
+   with holds or gaps, off by default. It looks for any sequence that repeats,
+   and only adds runs that the main detector did not find.
+4. `lib/app/` holds the screen, history and microphone access.
 
 The detector is plain Dart, so it can be tried on any recording:
 
     ffmpeg -i video.mp4 -ac 1 -ar 16000 -c:a pcm_s16le out.wav
     dart run tool/analyze.dart out.wav
 
-Add `--onsets` to print every sound considered.
+Add `--onsets` to print every sound considered, and `--uneven` to switch on the
+experimental detector.
 
 ## Known limits
 

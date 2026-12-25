@@ -74,6 +74,22 @@ void main() {
     expect(again.pattern, '5 balls');
   });
 
+  test('experimental runs count as best only once confirmed', () async {
+    final store = RunStore(file);
+    await store.addRun(
+      start: DateTime(2026),
+      duration: const Duration(seconds: 30),
+      catches: 100,
+      uncertain: true,
+    );
+    expect(store.longest(''), isNull);
+    final again = RunStore(file);
+    await again.load();
+    expect(again.runs.single.uncertain, isTrue);
+    await again.update(again.runs.single.copyWith(uncertain: false));
+    expect(again.longest('')!.catches, 100);
+  });
+
   test('an unreadable history is set aside, not overwritten', () async {
     file.writeAsStringSync('{"runs": [');
     final store = RunStore(file);
@@ -137,5 +153,24 @@ void main() {
     await tester.tap(find.text('Start listening'));
     await tester.pump();
     expect(find.textContaining('Microphone access is off'), findsOneWidget);
+  });
+
+  testWidgets('uneven patterns are off until switched on', (tester) async {
+    final store = RunStore(file);
+    await tester.pumpWidget(
+      CatchCounterApp(
+        store: store,
+        controller: ListenerController(FakeMicrophone(), store),
+      ),
+    );
+    expect(store.settings.unevenPatterns, isFalse);
+    await tester.tap(find.byTooltip('Detection settings'));
+    await tester.pumpAndSettle();
+    final option = find.text('Uneven patterns (experimental)');
+    await tester.ensureVisible(option);
+    await tester.tap(option);
+    await tester.pumpAndSettle();
+    expect(store.settings.unevenPatterns, isTrue);
+    expect(tester.takeException(), isNull);
   });
 }

@@ -1,7 +1,7 @@
 // Runs the detector on a recording, to check and tune it against real juggling:
 //
 //   ffmpeg -i video.mp4 -ac 1 -ar 16000 -c:a pcm_s16le out.wav
-//   dart run tool/analyze.dart out.wav [--onsets]
+//   dart run tool/analyze.dart out.wav [--onsets] [--uneven]
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -11,11 +11,16 @@ import 'package:catch_counter/detector/juggling_detector.dart';
 void main(List<String> args) {
   final paths = args.where((a) => !a.startsWith('--')).toList();
   if (paths.length != 1) {
-    stderr.writeln('Usage: dart run tool/analyze.dart file.wav [--onsets]');
+    stderr.writeln(
+      'Usage: dart run tool/analyze.dart file.wav [--onsets] [--uneven]',
+    );
     exit(64);
   }
   final (rate, pcm) = _readWav(File(paths.single).readAsBytesSync());
-  final detector = JugglingDetector(sampleRate: rate);
+  final detector = JugglingDetector(
+    sampleRate: rate,
+    unevenPatterns: args.contains('--uneven'),
+  );
   final samples = Pcm16Decoder().decode(pcm);
   final runs = <DetectedRun>[];
   Onset? seen;
@@ -42,7 +47,7 @@ void main(List<String> args) {
       'duration ${r.duration.toStringAsFixed(1)} s, '
       '${r.catches} catches (${r.heard} heard), '
       '${r.catchesPerSecond.toStringAsFixed(2)}/s, '
-      'steadiness ${r.confidence.toStringAsFixed(2)}',
+      '${r.experimental ? 'experimental' : 'steadiness ${r.confidence.toStringAsFixed(2)}'}',
     );
   }
   if (runs.isEmpty) stdout.writeln('No juggling found.');

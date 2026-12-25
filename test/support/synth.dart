@@ -117,4 +117,20 @@ class Synth {
           (_rnd.nextDouble() < 0.15 ? uniform(0.2, 0.7) : uniform(0.01, 0.09));
     }
   }
+
+  /// Juggles a siteswap. Held balls (2) and empty hands (0) make no sound.
+  /// Returns the number of audible catches.
+  int siteswap(String pattern, int beats, double perSecond) {
+    var audible = 0;
+    for (var beat = 0; beat < beats; beat++) {
+      final n = int.parse(pattern[beat % pattern.length]);
+      if (n == 0 || n == 2) continue;
+      final dwell = n == 1 ? 0.75 : 1.3;
+      final spread = 0.05 * (1 + 0.25 * (n - 3).abs());
+      final at = beat + n - dwell + spread * gauss();
+      thud(2 + at / perSecond, level: beat.isEven ? 0.1 : 0.07);
+      audible++;
+    }
+    return audible;
+  }
 }

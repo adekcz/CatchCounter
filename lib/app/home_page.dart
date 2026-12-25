@@ -325,6 +325,7 @@ class _RunTile extends StatelessWidget {
             time,
             if (run.pattern.isNotEmpty) run.pattern,
             '${run.catchesPerSecond.toStringAsFixed(1)}/s',
+            if (run.uncertain) 'experimental',
           ].join(', '),
         ),
         trailing: Text(

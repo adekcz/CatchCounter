@@ -116,7 +116,11 @@ class _EditSheetState extends State<_EditSheet> {
     final catches = int.tryParse(_catches.text);
     if (catches == null || catches < 1) return;
     widget.store.update(
-      widget.run.copyWith(catches: catches, pattern: _pattern.text.trim()),
+      widget.run.copyWith(
+        catches: catches,
+        pattern: _pattern.text.trim(),
+        uncertain: false,
+      ),
     );
     Navigator.pop(context);
   }
@@ -133,6 +137,14 @@ class _EditSheetState extends State<_EditSheet> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (widget.run.uncertain)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 12),
+              child: Text(
+                'Found by the experimental detection. Check the catches and '
+                'save the run to let it count as a best run.',
+              ),
+            ),
           TextField(
             controller: _catches,
             keyboardType: TextInputType.number,
@@ -212,6 +224,17 @@ class _Settings extends StatelessWidget {
             {0.6: 'Low', 0.3: 'Normal', 0.18: 'High'},
             s.threshold,
             (v) => store.setSettings(s.copyWith(threshold: v)),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Uneven patterns (experimental)'),
+            subtitle: const Text(
+              'Also looks for siteswaps with holds or gaps, such as 423. Counts '
+              'only the catches it hears, needs at least 16, and can mistake '
+              'other sounds for juggling.',
+            ),
+            value: s.unevenPatterns,
+            onChanged: (v) => store.setSettings(s.copyWith(unevenPatterns: v)),
           ),
           const SizedBox(height: 16),
           Text(

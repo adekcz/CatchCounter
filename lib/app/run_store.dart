@@ -31,7 +31,7 @@ class RunStore extends ChangeNotifier {
       {for (final r in _runs) r.pattern}.where((p) => p.isNotEmpty).toList();
 
   RunEntry? longest(String pattern) => _runs
-      .where((r) => r.pattern == pattern)
+      .where((r) => r.pattern == pattern && !r.uncertain)
       .fold(null, (a, b) => a == null || b.duration > a.duration ? b : a);
 
   Future<void> load() async {
@@ -61,6 +61,7 @@ class RunStore extends ChangeNotifier {
     required DateTime start,
     required Duration duration,
     required int catches,
+    bool uncertain = false,
   }) {
     final id = _runs.fold(0, (m, r) => math.max(m, r.id)) + 1;
     return restore(
@@ -70,6 +71,7 @@ class RunStore extends ChangeNotifier {
         duration: duration,
         catches: catches,
         pattern: _pattern,
+        uncertain: uncertain,
       ),
     );
   }
