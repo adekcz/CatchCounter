@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/recordings.dart';
 
-/// Expected values were read off the spectrograms of the recordings.
 void main() {
   List<DetectedRun> track(String name) {
     final tracker = RunTracker();
@@ -19,6 +18,7 @@ void main() {
     expect(track('short attempt with speech'), isEmpty);
   });
 
+  // Read off the spectrograms; nobody counted these.
   for (final (name, start, end, catches) in [
     ('clean run', 3.17, 9.3, 27),
     ('clean run with double sounds', 2.34, 13.35, 48),
@@ -32,4 +32,21 @@ void main() {
       expect(run.catches, closeTo(catches, 1));
     });
   }
+
+  // Counted by the juggler.
+  for (final (name, catches) in [
+    ('3 balls, 41 catches', 41),
+    ('3 balls, 21 catches', 21),
+    ('4 balls, 40 catches', 40),
+    ('4 balls, 80 catches', 80),
+    ('5 balls, 20 catches', 20),
+    ('5 balls, 100 catches', 100),
+  ]) {
+    test(name, () => expect(track(name).single.catches, catches));
+  }
+
+  test('finds the uneven rhythm of 441', () {
+    // 30 catches can be heard; the juggler counted 27.
+    expect(track('3 balls, siteswap 441').single.catches, closeTo(30, 1));
+  });
 }

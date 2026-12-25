@@ -58,8 +58,8 @@ Add `--onsets` to print every sound considered.
 
 ## Known limits
 
-- The detector was tuned on synthetic sound and five real recordings from one
-  session. Other balls, rooms and patterns may need adjustments.
+- The detector was tuned on synthetic sound and twelve real recordings from one
+  juggler. Other balls, rooms and patterns may need adjustments.
 - It hears rhythm, not balls. Clapping, or music with a clear beat, can be
   taken for juggling.
 - Loud throws halfway between catches can double the count. Tap a run to

@@ -197,8 +197,14 @@ class RunTracker {
     final single = (dt - expected) / n.period;
     if (single.abs() > 0.45) return null;
     final pair = (dt + n.gap - expected - n.gapBeats * n.period) / n.period;
-    final cost =
-        0.4 * math.pow(single / 0.3, 2) + 0.6 * math.pow(pair / 0.3, 2);
+    // Patterns such as 441 repeat every three beats instead of two.
+    final triple =
+        pair + (n.previousGap - n.previousGapBeats * n.period) / n.period;
+    final rhythm = math.min(
+      math.pow(pair / 0.3, 2),
+      math.pow(triple / 0.3, 2) + 0.2,
+    );
+    final cost = 0.4 * math.pow(single / 0.3, 2) + 0.6 * rhythm;
 
     var skipped = 0.0;
     for (final r in _recent.reversed) {
@@ -247,6 +253,9 @@ class RunTracker {
       lastLoudness: o.loudness,
       gap: dt,
       gapBeats: k,
+      previousGap: n.gap,
+      previousGapBeats: n.gapBeats,
+      sinceMissed: k == 1 ? n.sinceMissed + 1 : 0,
       score: n.score + gain,
       catches: n.catches + k - earlyBeats,
       heard: n.heard + 1 - early,
@@ -267,14 +276,18 @@ class _Node {
     required this.lastLoudness,
     required this.gap,
     required this.gapBeats,
+    required this.previousGap,
+    required this.previousGapBeats,
+    required this.sinceMissed,
     required this.score,
     required this.catches,
     required this.heard,
     _Node? previousBest,
   }) {
-    best = previousBest != null && previousBest.score >= score
-        ? previousBest
-        : this;
+    // A run does not end with an unheard catch. Putting the balls down shortly
+    // after the last catch would look like that.
+    final canEnd = sinceMissed >= 2 && score > (previousBest?.score ?? 0);
+    best = canEnd || previousBest == null ? this : previousBest;
   }
 
   _Node.pair(Onset a, Onset b)
@@ -290,6 +303,9 @@ class _Node {
         lastLoudness: b.loudness,
         gap: b.time - a.time,
         gapBeats: 1,
+        previousGap: b.time - a.time,
+        previousGapBeats: 1,
+        sinceMissed: 2,
         score: 1,
         catches: 2,
         heard: 2,
@@ -306,6 +322,13 @@ class _Node {
   /// Time and beats between the previous onset and this one.
   final double gap;
   final int gapBeats;
+
+  /// The same for the onset before.
+  final double previousGap;
+  final int previousGapBeats;
+
+  /// Catches heard in a row since the last unheard one.
+  final int sinceMissed;
   final double score;
   final int catches, heard;
 
