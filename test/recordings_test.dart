@@ -41,6 +41,7 @@ void main() {
     ('4 balls, 80 catches', 80),
     ('5 balls, 20 catches', 20),
     ('5 balls, 100 catches', 100),
+    ('5 balls with TV, 60 catches', 60),
   ]) {
     test(name, () => expect(track(name).single.catches, catches));
   }

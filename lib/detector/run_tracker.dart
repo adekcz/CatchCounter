@@ -169,18 +169,37 @@ class RunTracker implements Tracker {
 
   List<DetectedRun> _finish() {
     final best = _leader!.best;
-    final later = _recent.where((r) => r.time > best.time + 0.001).toList();
+    final valid = best.catches >= minCatches && _steady(best);
+    var later = _recent.where((r) => r.time > best.time + 0.001).toList();
+    final slow = valid ? _slowFinish(best, later) : const <Onset>[];
+    if (slow.isNotEmpty) {
+      later = later.where((r) => r.time > slow.last.time).toList();
+    }
     _leader = null;
     _nodes = [];
     _recent.clear();
-    final ended = <DetectedRun>[
-      if (best.catches >= minCatches && _steady(best)) best.toRun(),
-    ];
+    final ended = <DetectedRun>[if (valid) best.toRun(slow)];
     // Whatever came after the end may already be the start of the next run.
     for (final o in later) {
       ended.addAll(add(o));
     }
     return ended;
+  }
+
+  /// The last few catches, which often come more slowly than the rhythm allows
+  /// because no further throws depend on them.
+  static List<Onset> _slowFinish(_Node end, List<Onset> later) {
+    final result = <Onset>[];
+    var last = end.time;
+    for (final o in later) {
+      final relative = o.loudness / end.loudness;
+      final beats = (o.time - last) / end.period;
+      if (result.length == 3 || beats > 1.45 || relative > _bang) break;
+      if (beats < 0.7 || relative < 0.4) continue;
+      result.add(o);
+      last = o.time;
+    }
+    return result;
   }
 
   /// Speech can keep a beat for a few seconds by chance, so the shorter the
@@ -354,11 +373,11 @@ class _Node {
   /// The highest-scoring node on the path up to here.
   late final _Node best;
 
-  DetectedRun toRun() => DetectedRun(
+  DetectedRun toRun([List<Onset> extra = const []]) => DetectedRun(
     start: startTime,
-    end: time,
-    catches: catches,
-    heard: heard,
+    end: extra.isEmpty ? time : extra.last.time,
+    catches: catches + extra.length,
+    heard: heard + extra.length,
     confidence: score / catches,
   );
 }

@@ -62,7 +62,7 @@ experimental detector.
 
 ## Known limits
 
-- The detector was tuned on synthetic sound and twelve real recordings from one
+- The detector was tuned on synthetic sound and thirteen real recordings from one
   juggler. Other balls, rooms and patterns may need adjustments.
 - It hears rhythm, not balls. Clapping, or music with a clear beat, can be
   taken for juggling.
